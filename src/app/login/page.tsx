@@ -20,15 +20,19 @@ export default function LoginPage() {
 
     if (mode === "signup") {
       const name = email.split("@")[0];
-      const { error: signUpError } = await supabase.auth.signUp({
-        email,
-        password,
-        options: { data: { name } },
-      });
+      try {
+        const res = await fetch("/api/auth/signup", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email, password, name }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          setError(data.error || "Sign up failed");
+          setLoading(false);
+          return;
+        }
 
-      if (signUpError) {
-        setError(signUpError.message);
-      } else {
         const { error: signInError } = await supabase.auth.signInWithPassword({
           email,
           password,
@@ -38,6 +42,8 @@ export default function LoginPage() {
         } else {
           router.push("/dashboard");
         }
+      } catch {
+        setError("Network error during sign up");
       }
     } else {
       const { error: signInError } = await supabase.auth.signInWithPassword({
@@ -93,6 +99,7 @@ export default function LoginPage() {
             <input
               type="password"
               required
+              minLength={6}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               className="w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-800 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-200"
